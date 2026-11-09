@@ -1,0 +1,27 @@
+{
+  "_comment": "OpenT1S 硬件蓝图配置 (Hardware Manifest)。所有的传感器、执行器及总线必须在此声明，内核将自动接管初始化防呆校验。",
+  "system": {
+    "link_led": {
+      "pin": 20,
+      "active_low": true,
+      "enabled": true
+    }
+  },
+  "pins": {},
+  "i2c": {
+    "i2c_1": { "id": 1, "sda": 32, "scl": 33, "freq": 100000 }
+  },
+  "adc": {},
+  "uart": {
+    "uart_1": { "id": 1, "tx": 13, "rx": 14, "baudrate": 9600 }
+  },
+  "sensors": {
+    "env_temp": { "type": "SHT20", "bus": "i2c_1", "addr": "0x40" },
+    "air_sgp": { "type": "SGP41", "bus": "i2c_1", "addr": "0x59" },
+    "env_bme": { "type": "BME680", "bus": "i2c_1", "addr": "0x76" },
+    "meter": { "type": "ModbusMeter", "bus": "uart_1" }
+  },
+  "actuators": {
+    "main_relay": { "type": "Relay", "pin": 4, "active_low": true }
+  }
+}
