@@ -1,130 +1,178 @@
-# OpenT1S — 工业级单对线以太网 (10BASE-T1S) 核心模组
+# OpenT1S — Industrial Single-Pair Ethernet (10BASE-T1S) Core Module
 
 <p align="center">
-  <img src="images/opent1s_finger_scale.png" alt="OpenT1S Core Module on Fingertip" width="480">
+  <img src="images/opent1s_finger_scale.png" alt="OpenT1S Core Module on Fingertip" width="460">
 </p>
 
 <p align="center">
-  <b>一根双绞线，串联一切。基于 IEEE 802.3cg 10BASE-T1S 标准的工业物联网核心模组与开源应用层框架。</b><br>
+  <b>One twisted pair connects everything. Open-source application layer and OTA extensibility framework for IEEE 802.3cg 10BASE-T1S industrial edge computing.</b><br>
   <i>Zero Switches · Zero Wiring Anxiety · Deterministic PLCA Latency · True IP to the Edge</i>
 </p>
 
 ---
 
-## 目录
-- [一、 项目概述](#一-项目概述)
-- [二、 核心卖点与技术优势](#二-核心卖点与技术优势)
-- [三、 开源应用层与 OTA 架构 (重点)](#三-开源应用层与-ota-架构-重点)
-- [四、 硬件规格与引脚定义](#四-硬件规格与引脚定义)
-- [五、 快速开始与二次开发](#五-快速开始与二次开发)
-- [六、 开源许可证](#六-开源许可证)
+## Table of Contents
+- [1. Overview](#1-overview)
+- [2. Key Highlights](#2-key-highlights)
+- [3. Castellated Holes (Stamp Holes) Pinout & Functional Wiring Guide](#3-castellated-holes-stamp-holes-pinout--functional-wiring-guide)
+- [4. Open Application Architecture & OTA Extensibility](#4-open-application-architecture--ota-extensibility)
+- [5. Quick Start: Developing Your Custom Logic](#5-quick-start-developing-your-custom-logic)
+- [6. License & Patent Protection](#6-license--patent-protection)
 
 ---
 
-## 一、 项目概述
+## 1. Overview
 
-**OpenT1S** 旨在解决工业自动化与现场物联网长期面临的“布线繁琐、传统现场总线无原生 IP、工业交换机臃肿昂贵”的核心痛点。
+**OpenT1S** is an industrial-grade **Single-Pair Ethernet (SPE)** core module built upon the **IEEE 802.3cg 10BASE-T1S** standard. It addresses long-standing challenges in industrial automation, building management, and robotics: heavy wiring bundles, bulky multi-port Ethernet switches, and legacy non-IP fieldbuses.
 
-本项目基于 **IEEE 802.3cg 10BASE-T1S (Single Pair Ethernet - SPE)** 汽车与工业以太网物理层标准，核心模组板载 **Microchip LAN8671** 工业级 PHY 与 **ESP32-PICO-V3-02** 双核微处理器，通过标准 J501 36-Pin 高速板对板连接器输出 50MHz RMII 接口。
+Packaged in an ultra-compact castellated solder-pad (stamp hole) form factor, OpenT1S provides native Ethernet connectivity, deterministic microsecond latency, and simultaneous Power-over-Data-Line (PoDL) over **just two copper wires**.
 
 <p align="center">
-  <img src="images/opent1s_multidrop_topology.png" alt="OpenT1S Multidrop Topology" width="720">
+  <img src="images/opent1s_multidrop_topology.png" alt="OpenT1S Multidrop Topology" width="700">
 </p>
 
 ---
 
-## 二、 核心卖点与技术优势
+## 2. Key Highlights
 
-### 1. 单对双绞线菊花链拓扑 (Multidrop — 彻底告别交换机)
-传统的 100BASE-TX 以太网采用点对点星型拓扑，在长距离产线布设 8 个传感器需要布置 8 根粗壮的 Cat5e 网线及昂贵的 DIN 导轨交换机。  
-**OpenT1S 仅需一根普通的双绞线（2 根铜芯）**，即可像“串糖葫芦”一样串联最多 **8 个智能节点**（1 Master + 7 Slaves），最大总线长度 **25 米**，节省超过 70% 的现场综合布线与设备成本。
+### 🔗 Multidrop Daisy-Chaining (Eliminate All Switches)
+Traditional Ethernet (100BASE-TX) requires a point-to-point star topology, forcing every sensor node to run separate Cat5e cables back to a centralized DIN-rail switch.  
+OpenT1S connects up to **8 edge nodes** along a **single 25-meter twisted pair** in a daisy-chain bus topology. **Zero Ethernet switches, zero routers required**.
 
-### 2. 确定性零碰撞通信 (PLCA — 物理层防碰撞仲裁)
-传统以太网在总线繁忙时会发生 CSMA/CD 碰撞丢包。OpenT1S 遵循 IEEE 802.3cg 标准中的 **PLCA (Physical Layer Collision Avoidance)** 机制，由硬件时钟轮询分配独占发送时隙（Transmit Opportunity）。即使所有节点同时满负载发送，**碰撞率在物理层恒为 0%**，提供微秒级的确定性实时延迟。
+### ⏱️ Deterministic Zero-Collision Communication (PLCA)
+Traditional CSMA/CD Ethernet suffers from packet collisions under heavy traffic. OpenT1S implements hardware **PLCA (Physical Layer Collision Avoidance)** defined in IEEE 802.3cg. Dedicated transmit opportunity (TO) time slots rotate deterministically among nodes. Packet collisions are physically impossible, ensuring guaranteed microsecond delivery even at 100% bus utilization.
 
-### 3. 数据与电力同传 (PoDL — Power over Data Line)
-通过载波滤波与差分耦合网络，**同一根双绞线在传输 10 Mbps 数据的同时，并行承载 DC 9V~36V 宽压母线供电**，现场传感器节点无需单独外接笨重电源线。
+### ⚡ Data + Power on Two Wires (PoDL)
+The same single twisted pair carries both **10 Mbps full-duplex Ethernet data** and **DC 9V–36V power**. Downstream sensor nodes draw power directly from the communication bus, completely removing the need for separate power supplies.
 
-### 4. True IP to the Edge (边缘独立云端直连)
-区别于 Modbus/RS-485 和 CAN 总线需要中间网关进行协议解包与重组，OpenT1S 总线上的**每一个从节点都是原生的独立 IP 设备**。每个节点拥有独立的 MAC、静态/动态 IP，并内置 TLS 1.2 加密引擎与 MQTT 栈，可独立与云平台（AWS / 阿里云 / 私有云）建立端到端安全连接。
+### ☁️ True IP to the Edge
+Every node on the bus is a native IPv4/IPv6 host with its own MAC and private IP address. Edge sensors establish direct, end-to-end **TLS 1.2 encrypted MQTT / HTTP sockets** to cloud platforms (AWS, Azure, Alibaba Cloud, or private brokers) without requiring protocol-translating gateways.
 
 <p align="center">
-  <img src="images/opent1s_module_macro.jpeg" alt="OpenT1S Module Macro" width="560">
+  <img src="images/opent1s_module_macro.jpeg" alt="OpenT1S Core Module Macro" width="520">
 </p>
 
 ---
 
-## 三、 开源应用层与 OTA 架构 (重点)
+## 3. Castellated Holes (Stamp Holes) Pinout & Functional Wiring Guide
 
-为了让开发者彻底告别繁琐的底层 C 语言交叉编译环境与烧录器变砖风险，OpenT1S 将**底层实时驱动栈与应用层二次开发全面解耦**。
-
-底层由 C/LwIP 固化在固件内核中；**本仓库开源的核心应用层组件全部采用 Python 脚本编写，支持自由修改、二次开发与全生命周期的无线/总线 OTA 热更新**：
+Rather than presenting an abstract pin list, this section guides hardware engineers and system integrators on how each peripheral signal group maps to real-world industrial sensing, actuation, and bus integration.
 
 ```
-OpenT1S 开源应用层组件
-├── hw_config.json      # 硬件声明蓝图 (Hardware Manifest)
-├── user_ext.py         # 用户自定义业务沙箱 (SafeAPI Sandbox)
-├── sensor_lib.py       # 工业传感器驱动库 (Sensor Abstraction)
-└── actuator_lib.py     # 工业执行器驱动库 (Actuator Abstraction)
+       ┌────────────────────────────────────────────────────────┐
+       │                 OpenT1S Core Module                    │
+       │                   [Stamp Holes]                        │
+       │                                                        │
+       │  [J4 - Fieldbus / Power / Control]                     │
+       │   Pin  1: PODL-   ──── Single-Pair Bus (Data - / Pwr -)│
+       │   Pin  2: PODL+   ──── Single-Pair Bus (Data + / Pwr +)│
+       │   Pin  3: V+      ──── 9V-36V PoDL High-Voltage Rail   │
+       │   Pin  4: GND     ──── System Ground Reference         │
+       │   Pin  5: IO20    ──── Bus Link & Activity LED         │
+       │   Pin  6: IO4     ──── Primary Relay / Actuator Output │
+       │   Pin  7: IO2     ──── General Purpose I/O / Bootstrap │
+       │   Pin  8: IO15    ──── High-Speed Digital I/O          │
+       │   Pin  9: IO13    ──── Auxiliary UART1 TX (Modbus RTU) │
+       │   Pin 10: IO12    ──── General Purpose Digital I/O     │
+       │   Pin 11: IO14    ──── Auxiliary UART1 RX (Modbus RTU) │
+       │   Pin 12: VDD     ──── 3.3V Core Power Rail            │
+       │                                                        │
+       │  [J5 - Sensor Bus / Analog Front-End]                  │
+       │   Pin  1: VDD     ──── 3.3V Sensor Power Supply        │
+       │   Pin  2: GND     ──── Analog / Digital Ground Plane   │
+       │   Pin  3: IO5     ──── SPI CS / Digital Control Output │
+       │   Pin  4: IO32    ──── I2C Master Bus SDA              │
+       │   Pin  5: IO33    ──── I2C Master Bus SCL              │
+       │   Pin  6: I34     ──── Analog In (0-10V / 4-20mA ADC)  │
+       │   Pin  7: I35     ──── Analog In (Precision Temp/Volt) │
+       │   Pin  8: I39     ──── Analog Front-End Input (VN)     │
+       │   Pin  9: I38     ──── Sensor Analog Input             │
+       │   Pin 10: I37     ──── Sensor Analog Input             │
+       │   Pin 11: I36     ──── Analog Front-End Input (VP)     │
+       │   Pin 12: GND     ──── Power Return Ground             │
+       └────────────────────────────────────────────────────────┘
 ```
 
-<p align="center">
-  <img src="images/opent1s_schematic.jpeg" alt="OpenT1S Hardware Architecture" width="600">
-</p>
+### 1. Fieldbus & PoDL Power Channel (J4 Pin 1–4)
+* **`PODL+` (Pin 2) & `PODL-` (Pin 1)**:  
+  **Application**: Direct connection to the 10BASE-T1S industrial twisted pair cable.  
+  **Design Note**: Carries both the 10 Mbps differential DME RF signal and DC power. On carrier baseboards, route as a tightly coupled 100Ω differential pair through a standard IEEE 802.3cg PoDL coupling inductor and DC-blocking capacitors.
+* **`V+` (Pin 3)**:  
+  **Application**: Wide-input DC bus voltage (9V to 36V).  
+  **Design Note**: Connect to the cathode of the power-separation inductor. Feeds onboard or carrier DC-DC buck converters to generate local 3.3V rails for slave nodes, or serves as the power injection point on master nodes.
+* **`GND` (Pin 4)**: Primary power return and RF reference plane.
 
-### 1. `hw_config.json` — 声明式硬件蓝图
-采用 JSON 格式声明式描述外设接口。内核启动时自动解析并托管防呆校验，杜绝引脚重复冲突：
-- 声明式映射系统指示灯、通用 GPIO。
-- 声明式定义 I2C 总线（SDA/SCL/频率）与 UART 串口（TX/RX/波特率）。
-- 声明式挂载传感器（如 SHT20、SGP41、BME680、Modbus 仪表）及执行器（如 Relay 继电器）。
+### 2. High-Precision Analog Front-End (J5 Pin 6–11)
+* **`I34` (Pin 6), `I35` (Pin 7), `I36` (Pin 11), `I37` (Pin 10), `I38` (Pin 9), `I39` (Pin 8)**:  
+  **Application**: Direct interface for industrial analog transducers:
+  - **4–20 mA Current Loops**: Terminate with a precision 150Ω/250Ω resistor to ground.
+  - **0–10 V / 0–5 V Process Signals**: Route through a precision thin-film resistor divider.
+  - **NTC Thermistors / PT100 Bridges**: Connect to ratiometric excitation networks.  
+  **Design Note**: These pins are hardware-restricted input-only channels on the low-noise ADC1 block. They eliminate digital crosstalk and guarantee maximum signal-to-noise ratio (SNR) during sampling.
 
-### 2. `user_ext.py` — 客户自定义高可靠业务沙箱
-这是用户的核心业务逻辑所在。运行于内核的 `SafeAPI` 保护沙箱中，具备以下企业级能力：
-- **传感器数据滤波与平滑**：内置移动滑动窗口滤波，滤除工业现场毛刺噪声。
-- **本地紧急闭环控制**：在网络偶发波动或脱机状态下，从节点可依据本地阈值自动触发继电器关断或报警，无需依赖云端指令。
-- **物理量展示排版与映射**：自由配置 WebUI 监控面板与遥测包的单位（如 `°C`, `%RH`, `ppm`, `hPa`）。
-- **异常隔离机制**：即使用户在 `user_ext.py` 中写了死循环或未捕获的语法异常，沙箱防护协程会自动拦截并打印异常追踪，**绝不引发底层网络栈宕机或设备变砖**。
+### 3. Digital Sensor Cluster Bus (J5 Pin 4–5)
+* **`IO32 (SDA)` (Pin 4) & `IO33 (SCL)` (Pin 5)**:  
+  **Application**: Primary high-speed I2C sensor bus.  
+  **Usage**: Designed to multi-drop industrial digital sensors, such as:
+  - `SHT20 / SHT30 / SHT40`: Temperature and relative humidity.
+  - `SGP40 / SGP41`: MOx-based VOC / NOx indoor air quality tracking.
+  - `BME680 / BME280`: Barometric pressure, humidity, and gas resistance.  
+  **Design Note**: Carrier boards should provide 2.2kΩ–4.7kΩ pull-up resistors to the 3.3V rail. Managed automatically by `hw_config.json`.
 
-### 3. `sensor_lib.py` — 工业传感器标准化抽象库
-封装了常用的工业 I2C / 模拟量传感器驱动，提供统一的 `read_processed()` 接口，内置 CRC 校验与重试容错机制：
-- SHT20 / SHT30 温湿度传感器
-- SGP40 / SGP41 室内空气品质与 VOC/NOx 气体传感器
-- BME680 / BME280 环境温湿度、气压与气体阻抗检测
-- 工业 Modbus-RTU 仪表传感器抽象
+### 4. Industrial Telemetry & Instrument Port (J4 Pin 9 & 11)
+* **`IO13 (TX)` (Pin 9) & `IO14 (RX)` (Pin 11)**:  
+  **Application**: Secondary hardware UART channel.  
+  **Usage**: Connect directly to an onboard RS-485 transceiver (such as MAX13487 or SP3485) to poll legacy Modbus-RTU energy meters, ultrasonic flow meters, or motor drives. Enables seamless Modbus-to-Ethernet bridging without overhead on the main application.
 
-### 4. `actuator_lib.py` — 工业执行器标准化控制库
-提供对现场继电器、电磁阀、PWM 调光、伺服机构的高可靠控制：
-- 内置防触点反跳（Debounce）安全计时器。
-- 支持低电平/高电平有效极性反转配置。
-- 支持多路互锁与定时脉冲自动复位（Watchdog Auto-Off）。
+### 5. Industrial Actuation & Control (J4 Pin 5, 6, 7, 8, 10 & J5 Pin 3)
+* **`IO4 (Relay / Actuator)` (J4 Pin 6)**:  
+  **Application**: Dedicated control output for power switching. Connects to optocoupler-isolated relays, solid-state relays (SSRs), or solenoid drivers. Managed by `actuator_lib.py` with automatic anti-bounce timers.
+* **`IO20 (Link LED)` (J4 Pin 5)**:  
+  **Application**: Hardware network status indicator. Drives an active-low LED showing T1S bus connection, PLCA beacon synchronization, and packet traffic.
+* **`IO2`, `IO5`, `IO12`, `IO15`**:  
+  **Application**: Versatile high-speed GPIOs for optoisolated limit switches, emergency stop inputs, PWM fan speed control, or optical encoder counters.
 
-### 5. 支持 OTA 热更新与热重载
-上述 4 个文件支持通过总线或 Wi-Fi 进行 OTA 升级：
-- 无需重新烧录全量固件（Flash Firmware）。
-- 通过 HTTP API 或专用管理终端将修改后的 `.py` 或 `.json` 文件推送到设备文件系统。
-- 触发软重载（Soft Reload）或轻量复位后，新业务逻辑在 500ms 内即刻热生效。
-
----
-
-## 四、 硬件规格与引脚定义
-
-| 参数类别 | 规格指标 | 说明 |
-| :--- | :--- | :--- |
-| **物理层 PHY** | Microchip LAN8671C2T-E/U3B | AEC-Q100 Grade 1 汽车级 / 工业级芯片 |
-| **主控核心** | ESP32-PICO-V3-02 | 双核 Xtensa 240MHz, 8MB Flash, 2MB PSRAM |
-| **物理标准** | IEEE 802.3cg 10BASE-T1S | 10 Mbps 线速，单对双绞线 (SPE) |
-| **拓扑结构** | Multidrop 菊花链总线 | 最多支持 8 个节点，总线长度 $\le 25\text{ m}$ |
-| **介质仲裁** | PLCA (物理层防碰撞) | 零碰撞、确定性轮询时隙 |
-| **供电方式** | PoDL 9V~36V 宽压 / +3.3V 直供 | 单对铜线并行动力与数据传输 |
-| **对外部物理接口** | 36-Pin 高速板对板连接器 (J501) | 标准 50MHz RMII、PTP 时间戳、控制引脚 |
-| **工作温度** | -40°C ~ +85°C 工业级宽温 | 适用于严苛工业现场与车载机载环境 |
+### 6. System Power & Diagnostics
+* **`VDD` (3.3V)**: High-cleanliness 3.3V system power supply rail.
+* **Dedicated Programming Header (J3)**: Breaks out `U0_TXD`, `U0_RXD`, `IO0`, and `EN` for factory flashing, automated REPL testing, and mpremote firmware recovery.
 
 ---
 
-## 五、 快速开始与二次开发
+## 4. Open Application Architecture & OTA Extensibility
 
-### 1. 修改硬件蓝图 (`hw_config.json`)
-若要接入一个新的 I2C 温湿度传感器和一个继电器，只需在 `hw_config.json` 声明：
+To eliminate complex cross-compilation toolchains and avoid bricking devices in production, OpenT1S decouples the low-level real-time networking engine from high-level user business logic:
+
+```
+OpenT1S Application Framework
+├── hw_config.json      # Declarative Hardware Manifest
+├── user_ext.py         # Sandboxed Edge Business Logic
+├── sensor_lib.py       # Industrial Sensor Drivers
+└── actuator_lib.py     # Industrial Actuator Drivers
+```
+
+### 1. Declarative Hardware Manifest (`hw_config.json`)
+Allows edge hardware definition without touching Python or C code. The core system parses this manifest at boot and prevents pin contention:
+- Declare I2C buses, UART interfaces, ADC channels, and GPIOs.
+- Register sensors (e.g., SHT20, SGP41, BME680, Modbus meters) with their bus IDs and addresses.
+- Define actuator drive modes (active-low vs. active-high) and safety watchdogs.
+
+### 2. High-Reliability Edge Sandbox (`user_ext.py`)
+All customer application code runs inside a protected `SafeAPI` sandbox:
+- **Local Closed-Loop Control**: Executes emergency shutdown and safety interlocking instantly on the edge node, without waiting for round-trip cloud commands.
+- **Signal Filtering & Conditioning**: Built-in sliding-window filters eliminate industrial spike noise before sending telemetry.
+- **Fail-Safe Crash Guard**: Even if user code encounters an unhandled exception or an infinite loop, the sandbox intercepts the fault, logs the traceback, and ensures **the underlying LwIP network stack and T1S bus remain 100% operational**.
+
+### 3. Drivers (`sensor_lib.py` & `actuator_lib.py`)
+Provides production-tested abstractions for industrial sensing and relay/PWM actuation with built-in CRC checking and contact debounce protection.
+
+### 4. Over-The-Air (OTA) Hot-Reloading
+All four files can be dynamically pushed to nodes over the T1S bus or Wi-Fi uplink. Updates take effect within 500 ms without full-flash reflashing or device reboot.
+
+---
+
+## 5. Quick Start: Developing Your Custom Logic
+
+### Step 1: Configure Your Hardware Manifest (`hw_config.json`)
 ```json
 {
   "i2c": {
@@ -139,30 +187,37 @@ OpenT1S 开源应用层组件
 }
 ```
 
-### 2. 在业务沙箱中编写控制逻辑 (`user_ext.py`)
-在 `user_ext.py` 中编写您的边缘自动化逻辑（例如超温自动切断继电器）：
+### Step 2: Implement Real-Time Closed-Loop Logic (`user_ext.py`)
 ```python
 def on_telemetry(data, api):
-    # 获取经过平滑滤波的温度值
-    temp = data.get("t")
-    if temp is not None:
-        if temp > 65.0:
-            # 超温本地紧急联动保护（微秒级响应）
+    """Triggered every time sensors are sampled."""
+    temperature = data.get("t")
+    if temperature is not None:
+        if temperature > 65.0:
+            # Emergency local shutdown (<1 ms response)
             api.set_actuator("main_relay", True)
-            api.log_warn("High temperature detected! Relay activated.")
+            api.log_warn("Over-temperature condition! Relay triggered.")
         else:
             api.set_actuator("main_relay", False)
 ```
 
-### 3. OTA 部署到设备
-使用配套部署脚本或 RESTful API 即可完成单节点或总线全网节点的热推：
+### Step 3: Deploy via OTA
+Push the updated Python script to any node via the REST API:
 ```bash
-# 示例：通过 Master 网关向 Node 1 热推最新的业务扩展逻辑
 curl -X POST -F "file=@user_ext.py" http://192.168.100.1/api/ota/upload?node=1
 ```
 
 ---
 
-## 六、 开源许可证
+## 6. License & Patent Protection
 
-本项目核心应用层与驱动库基于 **[MIT License](LICENSE)** 开源，允许商业应用、自由修改与分发。
+This project's application layer, hardware manifest, and driver libraries are licensed under the **[Apache License 2.0](LICENSE)**.
+
+### Why Apache 2.0?
+- **Mutual Patent Protection**: Includes explicit patent grant and retaliation clauses (Section 3). Any entity that uses this codebase and subsequently initiates patent litigation regarding this work will automatically forfeit their license.
+- **Commercial Friendly with Attribution**: Commercial entities may freely use, integrate, and extend these application drivers in commercial industrial systems, provided the original copyright notice and license attribution are preserved.
+- **Hardware Protection**: OpenT1S module hardware layouts and physical implementations are protected under proprietary industrial design rights.
+
+---
+
+**© 2026 OpenT1S Contributors. Built for industrial-grade resilience.**
