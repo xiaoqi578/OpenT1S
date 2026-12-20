@@ -1,5 +1,5 @@
 {
-  "_comment": "OpenT1S 硬件蓝图配置 (Hardware Manifest)。所有的传感器、执行器及总线必须在此声明，内核将自动接管初始化防呆校验。",
+  "_comment": "OpenT1S hardware manifest: declare buses, sensors, and actuators initialized at boot.",
   "system": {
     "link_led": {
       "pin": 20,

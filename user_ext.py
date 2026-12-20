@@ -1,14 +1,14 @@
-# user_ext.py — 客户自定义高可靠拓展脚本
-# 职责: 边缘逻辑控制、协议解析、传感器降噪、本地紧急闭环以及定制 HTTP API。
-# 提示: 本文件运行于 SafeAPI 沙箱中，硬件已全量托管给 hw_config.json 自动初始化。
+# user_ext.py
+# Device-side custom application logic for OpenT1S.
+# Runs inside the SafeAPI sandbox; peripherals are initialized from hw_config.json.
 
 import time
 
-# =====================================================================
-# 第一部分：全局配置区 (客户根据业务自由编辑)
-# =====================================================================
+# ---------------------------------------------------------------------
+# 1. Display Formatting & Hidden Metadata
+# ---------------------------------------------------------------------
 
-# 物理量展示排版字典 (键名映射: (专业缩写, 单位))
+# Telemetry key -> (label, unit) for WebUI display
 SENSOR_FORMATS = {
     "t":        ("T", "°C"),
     "humidity": ("RH", "%"),
@@ -19,25 +19,26 @@ SENSOR_FORMATS = {
     "co2":      ("CO2", "ppm"),
     "flow":     ("FLW", "L/min"),
     "v":        ("V", "V"),
-    # 扩展库参考:
+    # Optional extensions:
     # "lux":      ("LUX", "lx"),
     # "motion":   ("PIR", ""),
     # "t_high":   ("PT100", "°C"),
 }
-# 永远不在 WebUI 物理量中显示的底层元数据
+
+# Internal metadata keys excluded from WebUI sensor readout
 _HIDDEN_KEYS = {"mac", "seq", "sqi", "mac_sec", "temperature"}
 
-# =====================================================================
-# 第二部分：系统状态缓存
-# =====================================================================
+# ---------------------------------------------------------------------
+# 2. Runtime State
+# ---------------------------------------------------------------------
 api = None
-temp_queue = []          # 温度平滑队列
+temp_queue = []
 alarm_active = False
-_last_telemetry = {}     # 最新遥测快照
+_last_telemetry = {}
 
-# =====================================================================
-# 第三部分：辅助函数库
-# =====================================================================
+# ---------------------------------------------------------------------
+# 3. Helpers
+# ---------------------------------------------------------------------
 def smooth_sensor_data(new_val):
     global temp_queue
     temp_queue.append(new_val)
@@ -45,43 +46,40 @@ def smooth_sensor_data(new_val):
         temp_queue.pop(0)
     return sum(temp_queue) / len(temp_queue)
 
-# =====================================================================
-# 第四部分：核心业务生命周期钩子 (框架回调)
-# =====================================================================
+# ---------------------------------------------------------------------
+# 4. Lifecycle Hooks
+# ---------------------------------------------------------------------
 
 def setup(safe_api):
-    """【启动钩子】业务逻辑初始化（硬件已全量托管给 hw_config.json）"""
+    """Called once at boot after peripherals declared in hw_config.json are ready."""
     global api
     api = safe_api
-    print("[User Plugin] 业务逻辑载入，硬件外设已由内核依据蓝图就绪。")
-    
-    # ── 网络与云端配置 (仅在设备为空时一次性播种) ──
+    print("[User Plugin] Loaded; peripherals initialized from hw_config.json.")
+
+    # Optional one-time provisioning (applied only when unconfigured):
     # api.set_wifi("Factory_5G", "password123")
     # api.set_uplink_type("aliyun")
     # api.set_aliyun("ProductKey", "DeviceName", "DeviceSecret")
     # api.set_report_mode("realtime")
 
-    # ══════════════════════════════════════════════════
-    # 节拍与上报频率配置
-    # ══════════════════════════════════════════════════
-    # api.set_loop_interval(100)       # 提速至 10Hz（快速联动模式）
-    # api.set_loop_interval(50)        # 极速 20Hz（软实时天花板）
-    # api.set_loop_interval(5000)      # 慢速 0.2Hz（节能模式）
-    # api.set_uplink_interval(60)      # 云端上报周期（秒）
+    # Loop & uplink interval examples:
+    # api.set_loop_interval(100)    # 10 Hz fast polling (for fast I/O)
+    # api.set_loop_interval(500)    # 2 Hz (recommended for slow I2C sensors)
+    # api.set_loop_interval(5000)   # 0.2 Hz low-rate polling
+    # api.set_uplink_interval(60)   # Upstream report period in seconds
+
 
 def loop():
-    """【主循环钩子】动态节拍周期任务"""
+    """Periodic task executed at the configured loop interval."""
     global alarm_active, _last_telemetry
     if api is None:
         return
 
     _last_telemetry = {}
 
-    # ══════════════════════════════════════════════════
-    # A 区：采集输入 (传感器即插即用池)
-    # ══════════════════════════════════════════════════
+    # --- A. Sensor Inputs ---
 
-    # A1. SHT20 温湿度传感器 (0x40)
+    # SHT20 temperature & humidity (I2C 0x40)
     sht = api.sensors.get("env_sht") or api.sensors.get("env_temp")
     if sht:
         temp, hum = sht.read()
@@ -90,7 +88,7 @@ def loop():
         if hum is not None:
             _last_telemetry["humidity"] = hum
 
-    # A2. SGP41 室内空气质量双气体 (VOC & NOx 0x59)
+    # SGP41 VOC & NOx sensor (I2C 0x59)
     sgp = api.sensors.get("air_sgp") or api.sensors.get("air_quality")
     if sgp:
         voc, nox = sgp.read()
@@ -99,11 +97,11 @@ def loop():
         if nox is not None:
             _last_telemetry["nox"] = nox
 
-    # A3. BME680 / BME690 四合一环境传感器 (0x76)
+    # BME680 / BME690 environmental sensor (I2C 0x76)
     bme = api.sensors.get("env_bme") or api.sensors.get("bme680")
     if bme:
         b_t, b_h, b_p, b_gas = bme.read()
-        # 若未插入 SHT20，温湿度由 BME680 供给；否则优先保留高精度 SHT20
+        # Fall back to BME680 temp/humidity only if SHT20 is not present
         if b_t is not None and "t" not in _last_telemetry:
             _last_telemetry["t"] = smooth_sensor_data(b_t)
         if b_h is not None and "humidity" not in _last_telemetry:
@@ -113,7 +111,7 @@ def loop():
         if b_gas is not None:
             _last_telemetry["gas"] = b_gas
 
-    # A4. 扩展传感器 (需要在 hw_config.json 声明后解开注释即可启用)
+    # Optional sensors (declare in hw_config.json and uncomment to enable):
     # if "bme280" in api.sensors:
     #     t, h, p = api.sensors["bme280"].read()
     #     if t is not None: _last_telemetry["t"] = t
@@ -137,44 +135,29 @@ def loop():
     #     level = api.sensors["tank_level_4_20ma"].read()
     #     if level is not None: _last_telemetry["level"] = level
 
-    # ══════════════════════════════════════════════════
-    # B 区：控制输出 (执行器)
-    # ══════════════════════════════════════════════════
+    # --- B. Actuator State Readback ---
 
-    # B1. 上报继电器状态 (供云端/WebUI 可视化)
     if "main_relay" in api.actuators:
         _last_telemetry["relay"] = 1 if api.actuators["main_relay"].is_on() else 0
 
-    # B2. 扩展执行器 (解开注释即可启用)
+    # Optional actuators:
     # if "cooling_fan" in api.actuators:
     #     _last_telemetry["fan_speed"] = api.actuators["cooling_fan"].get_percent()
     #
-    # if "tower_light" in api.actuators:
-    #     pass  # 报警塔状态由 C 区联动决策驱动
-    #
-    # if "modbus_ctrl" in api.actuators:
-    #     pass  # Modbus 写操作由 C 区联动决策驱动
-    #
     # if "water_valve" in api.actuators:
     #     _last_telemetry["valve"] = 1 if api.actuators["water_valve"].is_on() else 0
-    #
-    # if "stepper_valve" in api.actuators:
-    #     pass  # 步进电机脉冲控制由 C 区联动驱动
 
-    # ══════════════════════════════════════════════════
-    # C 区：边缘联动决策 (大脑)
-    # ══════════════════════════════════════════════════
+    # --- C. Local Interlock Logic ---
 
     current_temp = _last_telemetry.get("t", 0)
     pressure = _last_telemetry.get("pressure", 0)
     alarm_temp_limit = api.kv_get("alarm_temp_limit", default=45.0)
-    
-    # C1. 超温/超压紧急联动
+
     if current_temp > alarm_temp_limit or pressure > 80:
         if not alarm_active:
-            print("[User Plugin 🔥 紧急联动触发]")
+            print("[User Plugin] Alarm interlock triggered.")
             alarm_active = True
-            if "main_relay" in api.actuators: 
+            if "main_relay" in api.actuators:
                 api.actuators["main_relay"].on()
             # if "cooling_fan" in api.actuators: api.actuators["cooling_fan"].set(100)
             # if "tower_light" in api.actuators: api.actuators["tower_light"].alarm()
@@ -183,9 +166,9 @@ def loop():
             api.set_sys_led(1)
     else:
         if alarm_active:
-            print("[User Plugin 🟢 紧急工况解除]")
+            print("[User Plugin] Alarm condition cleared.")
             alarm_active = False
-            if "main_relay" in api.actuators: 
+            if "main_relay" in api.actuators:
                 api.actuators["main_relay"].off()
             # if "cooling_fan" in api.actuators: api.actuators["cooling_fan"].set(0)
             # if "tower_light" in api.actuators: api.actuators["tower_light"].normal()
@@ -193,36 +176,33 @@ def loop():
             api.set_uplink_interval(60)
             api.set_sys_led(0)
 
-    # C2. 纯软件网络指示灯 (如果 hw_config.json 分配了指示灯脚)
-    # if "net_led" in api.actuators:
-    #     is_linked = (api.get_t1s_sqi() > 0) if api.get_t1s_role() == "slave" else (len(api.get_active_nodes()) > 0)
-    #     api.actuators["net_led"].set(1 if is_linked else 0)
-    
-    # C3. 边缘计算断网可视屏 (I2C/SPI OLED)
+    # Optional local OLED display:
     # if "local_oled" in api.displays:
     #     api.displays["local_oled"].clear()
     #     api.displays["local_oled"].show_text("T: {:.1f}C".format(current_temp), x=0, y=0)
     #     if alarm_active:
     #         api.displays["local_oled"].show_text("ALARM!", x=0, y=16)
 
+
 def on_uart_data(raw_bytes):
-    """【串口数据回调钩子】在此处决定是透传还是解析私有协议"""
-    # 模式 A: 纯透传 (默认)
+    """UART receive hook: pass through hex by default or parse custom frames."""
     return {"uart_raw": raw_bytes.hex()}
-    
-    # 模式 B: 私有协议解析示例
+
+    # Custom binary frame example:
     # if len(raw_bytes) >= 4 and raw_bytes[0] == 0x5A:
     #     temp = (raw_bytes[1] << 8 | raw_bytes[2]) / 100.0
     #     return {"t": temp}
     # return None
 
+
 def provide_telemetry():
-    """【数据上报钩子】返回需要发给网关的字典快照"""
+    """Return latest telemetry dictionary for bus/uplink reporting."""
     global _last_telemetry
     return _last_telemetry
 
+
 def format_node_telemetry(mac, data):
-    """【WebUI 渲染钩子】实现 Data-Driven 自动排版"""
+    """Format node telemetry fields for the local WebUI table."""
     parts = []
     for key, val in data.items():
         if key in _HIDDEN_KEYS or val is None:
@@ -234,11 +214,12 @@ def format_node_telemetry(mac, data):
             parts.append("{}:{}{}".format(label, val, unit))
     return " | ".join(parts) if parts else "N/A"
 
+
 def format_cloud_props(mac, data):
-    """【云端映射钩子】"""
+    """Map node telemetry keys for upstream reporting."""
     from sys_context import SystemContext
     is_slave = (SystemContext().role == "SLAVE")
-    
+
     sk = mac.replace(":", "_")
     props = {}
     for key, val in data.items():
@@ -250,8 +231,9 @@ def format_cloud_props(mac, data):
             props[sk + "_" + key] = val
     return props
 
+
 def on_http_mes_poll(method, payload):
-    """【API 劫持钩子】对接本地 MES 系统"""
+    """Custom HTTP endpoint example for local MES polling."""
     global temp_queue, alarm_active
     avg_temp = sum(temp_queue) / len(temp_queue) if temp_queue else 25.0
     return {
@@ -262,10 +244,10 @@ def on_http_mes_poll(method, payload):
         }
     }
 
+
 def on_http_relay(method, payload):
-    """【微服务 REST API】处理继电器直接控制"""
+    """REST endpoint for reading or toggling main_relay."""
     if method == "POST":
-        # 支持 ?state=1 也能支持 JSON {"state": 1}
         state_str = payload.get("state", "0")
         state = int(state_str)
         if "main_relay" in api.actuators:
@@ -273,13 +255,13 @@ def on_http_relay(method, payload):
             return {"status": "success", "relay_state": state}
         return {"status": "error", "message": "Relay not configured"}
     else:
-        # GET 请求返回状态
         if "main_relay" in api.actuators:
             return {"status": "success", "relay_state": 1 if api.actuators["main_relay"].is_on() else 0}
         return {"status": "error", "message": "Relay not configured"}
 
+
 def on_http_sensors(method, payload):
-    """【微服务 REST API】获取实时传感器快照"""
+    """REST endpoint returning the latest telemetry snapshot."""
     global _last_telemetry, alarm_active
     return {
         "status": "success",
@@ -287,21 +269,22 @@ def on_http_sensors(method, payload):
         "telemetry": _last_telemetry
     }
 
+
 def on_event(topic, payload):
-    """【外部事件回调钩子】处理来自云端或 WebUI 的下发指令"""
-    print(f"[User Plugin ⚡] 收到外部事件: topic={topic}, payload={payload}")
-    
+    """Handle incoming control events from WebUI or upstream broker."""
+    print(f"[User Plugin] Event received: topic={topic}, payload={payload}")
+
     if topic == "relay_ctrl":
         state = payload.get("state", 0)
         if "main_relay" in api.actuators:
             api.actuators["main_relay"].set(state == 1)
-            print(f"   ↳ 执行成功: 继电器状态 -> {state}")
+            print(f"[User Plugin] Relay set -> {state}")
             return {"status": "success", "relay": state}
         else:
             return {"status": "error", "message": "main_relay not found in hardware manifest"}
-            
+
     elif topic == "force_reboot":
         api.soft_reboot()
         return {"status": "rebooting"}
-        
+
     return {"status": "ignored"}
