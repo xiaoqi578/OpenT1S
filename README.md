@@ -40,27 +40,13 @@ Runs inside the `SafeAPI` sandbox:
 ### 3. Driver Libraries (`sensor_lib.py` & `actuator_lib.py`)
 Reusable driver classes for I2C, ADC, SPI, UART/Modbus RTU, 1-Wire, GPIO, PWM, and RMT pulse outputs. Add custom drivers here and reference them by class name in `hw_config.json`.
 
-## Core Module External Pinout (25 x 18 mm Castellated)
+## Core Module (25 x 18 mm)
 
-```text
-  [J4 - Bus / Power / Control]                 [J5 - Sensor Bus / Analog]
-   Pin  1: PODL-   Single-Pair Bus (-)          Pin  1: VDD    3.3V Sensor Rail
-   Pin  2: PODL+   Single-Pair Bus (+)          Pin  2: GND    Ground Reference
-   Pin  3: V+      Bus Power Rail               Pin  3: IO5    SPI CS / GPIO
-   Pin  4: GND     System Ground                Pin  4: IO32   I2C SDA
-   Pin  5: IO20    Link / Activity LED          Pin  5: IO33   I2C SCL
-   Pin  6: IO4     Primary Relay / Actuator     Pin  6: I34    Analog Input
-   Pin  7: IO2     GPIO / Bootstrap             Pin  7: I35    Analog Input
-   Pin  8: IO15    Digital I/O                  Pin  8: I39    Analog Input
-   Pin  9: IO13    UART1 TX (RS-485 / Modbus)   Pin  9: I38    Analog Input
-   Pin 10: IO12    Digital I/O                  Pin 10: I37    Analog Input
-   Pin 11: IO14    UART1 RX (RS-485 / Modbus)   Pin 11: I36    Analog Input
-   Pin 12: VDD     3.3V Rail                    Pin 12: GND    Ground Reference
-```
+![OpenT1S Core Module](images/opent1s_module_macro.jpeg)
 
-- **10BASE-T1S routing:** Route `PODL+` / `PODL-` as a 100 ohm (+/-10%) differential pair with <= 0.5 mm length match. Populate 100 ohm termination at the two physical ends of the trunk only; keep T-stubs under 10 cm.
-- **I2C pull-ups:** Provide 2.2k–4.7k ohm pull-ups to 3.3V on `IO32` / `IO33` on custom carrier boards.
+- **10BASE-T1S bus routing:** Route the differential bus pair as 100 ohm (+/-10%) with <= 0.5 mm length match. Populate 100 ohm termination at the two physical ends of the trunk only and keep T-stubs under 10 cm.
 - **PoDL power:** For 24–48V DC power over the twisted pair (5.0V / 1.0A node output), see the companion [OpenPoDL](https://github.com/keetion/openpodl) module.
+- **Carrier integration:** Contact [xiaoqi@keetion.com](mailto:xiaoqi@keetion.com) for the full carrier pinout, footprint (KiCad / STEP), and integration package.
 
 ## Quick Start
 
