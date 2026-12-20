@@ -1,8 +1,8 @@
-# OpenT1S — Device Application Layer & Hot-Reload Framework
+# OpenT1S — 10BASE-T1S + PoDL + Wi-Fi Edge Node
 
-This repository contains the open-source device-side application framework for **OpenT1S**, an IEEE 802.3cg 10BASE-T1S Single-Pair Ethernet (SPE) edge hardware platform from [KeeTion](https://keetion.com).
+Switchless 10 Mbps Ethernet & 24–48V power over a single twisted pair, with local Wi-Fi console and hot-reloadable MicroPython.
 
-The four files in this repository (`hw_config.json`, `user_ext.py`, `sensor_lib.py`, and `actuator_lib.py`) can be updated over the air (OTA) directly onto OpenT1S nodes without reflashing the base firmware or rebooting the bus.
+This repository contains the open-source device-side application framework for **OpenT1S** from [KeeTion](https://keetion.com). The four files (`hw_config.json`, `user_ext.py`, `sensor_lib.py`, and `actuator_lib.py`) can be updated over the air (OTA) directly onto OpenT1S nodes without reflashing the base firmware or rebooting the bus.
 
 ![OpenT1S Hardware Unit](images/opent1s-unit-hero.jpeg)
 
