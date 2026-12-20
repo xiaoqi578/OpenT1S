@@ -45,7 +45,7 @@ Reusable driver classes for I2C, ADC, SPI, UART/Modbus RTU, 1-Wire, GPIO, PWM, a
 ![OpenT1S Core Module](images/opent1s_module_macro.jpeg)
 
 - **10BASE-T1S bus routing:** Route the differential bus pair as 100 ohm (+/-10%) with <= 0.5 mm length match. Populate 100 ohm termination at the two physical ends of the trunk only and keep T-stubs under 10 cm.
-- **PoDL power:** For 24–48V DC power over the twisted pair (5.0V / 1.0A node output), see the companion [OpenPoDL](https://github.com/keetion/openpodl) module.
+- **PoDL power:** Optional 24–48V DC power over the twisted pair (5.0V / 1.0A node output) is supported via the companion OpenPoDL module.
 - **Carrier integration:** Contact [xiaoqi@keetion.com](mailto:xiaoqi@keetion.com) for the full carrier pinout, footprint (KiCad / STEP), and integration package.
 
 ## Quick Start
@@ -57,8 +57,6 @@ Reusable driver classes for I2C, ADC, SPI, UART/Modbus RTU, 1-Wire, GPIO, PWM, a
 ## Links
 
 - Website & docs: [keetion.com](https://keetion.com)
-- SDK & host examples: [github.com/keetion/opent1s](https://github.com/keetion/opent1s)
-- PoDL power module: [github.com/keetion/openpodl](https://github.com/keetion/openpodl)
 - Contact: [xiaoqi@keetion.com](mailto:xiaoqi@keetion.com)
 
 ## License
