@@ -22,10 +22,12 @@ This repository contains the open-source device-side application framework for *
 
 ```text
 OpenT1S/
-├── hw_config.json      # Hardware manifest: I2C, UART, ADC, sensors, actuators
-├── user_ext.py         # Sandboxed edge logic (setup, loop, HTTP hooks, events)
-├── sensor_lib.py       # Sensor drivers (SHT20, SGP41, BME680/690, BH1750, Modbus, ADC, 1-Wire)
-└── actuator_lib.py     # Actuator drivers (Relay, Solenoid, TowerLight, PWMFan, Stepper, ModbusWriter)
+├── hw_config.json                 # Hardware manifest: I2C, UART, ADC, sensors, actuators
+├── user_ext.py                    # Sandboxed edge logic (setup, loop, HTTP hooks, events)
+├── sensor_lib.py                  # Sensor drivers (SHT20, SGP41, BME680/690, BH1750, Modbus, ADC, 1-Wire)
+├── actuator_lib.py                # Actuator drivers (Relay, Solenoid, TowerLight, PWMFan, Stepper, ModbusWriter)
+└── docs/
+    └── 10BASE-T1S_Field_Notes.md  # Wiring, 100 ohm termination, PLCA, and RS-485 migration notes
 ```
 
 ### 1. Hardware Manifest (`hw_config.json`)
@@ -56,6 +58,7 @@ Reusable driver classes for I2C, ADC, SPI, UART/Modbus RTU, 1-Wire, GPIO, PWM, a
 
 ## Links
 
+- 10BASE-T1S Field Notes: [docs/10BASE-T1S_Field_Notes.md](docs/10BASE-T1S_Field_Notes.md)
 - Website & docs: [keetion.com](https://keetion.com)
 - Contact: [xiaoqi@keetion.com](mailto:xiaoqi@keetion.com)
 
